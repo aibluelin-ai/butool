@@ -6,7 +6,7 @@
 #        （Alpine、Arch、openSUSE 為基本支援）
 # ==============================================================
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 APP_NAME="小八工具箱"
 INSTALL_PATH="/usr/local/bin/butool"
 DEFAULT_SHORTCUT="bu"
@@ -28,6 +28,26 @@ CRIT_PCT=90
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "$0")"
 export PATH="$PATH:/usr/sbin:/sbin"
+
+# 用 bash <(curl -sL 網址) 執行時，腳本不是一般檔案，切換 sudo 後會讀不到。
+# 這時先把完整腳本下載到暫存檔，再從暫存檔重新執行。
+if [ ! -f "$SELF" ]; then
+	_url="${BUTOOL_URL:-$UPDATE_URL}"
+	_tmp="$(mktemp /tmp/butool.XXXXXX)"
+	if [ -n "$_url" ] && { curl -fsSL "$_url" -o "$_tmp" 2>/dev/null || wget -qO "$_tmp" "$_url" 2>/dev/null; } \
+		&& head -n1 "$_tmp" | grep -q '^#!.*bash' && bash -n "$_tmp" 2>/dev/null; then
+		chmod 755 "$_tmp"
+		if [ "$EUID" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
+			exec sudo bash "$_tmp" "$@"
+		fi
+		exec bash "$_tmp" "$@"
+	fi
+	rm -f "$_tmp"
+	echo "下載完整腳本失敗，請改用：curl -fsSL ${_url:-網址} -o butool.sh && sudo bash butool.sh" >&2
+	exit 1
+fi
+# 暫存檔執行結束後自動刪除
+[[ "$SELF" == /tmp/butool.* ]] && trap 'rm -f "$SELF"' EXIT
 
 # ---------- 顏色 ----------
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -1544,8 +1564,22 @@ menu_self() {
 # ==============================================================
 #  主選單
 # ==============================================================
+first_run_install() {
+	[ -x "$INSTALL_PATH" ] && return 0
+	clear 2>/dev/null
+	hline
+	echo -e "  ${BD}歡迎使用${APP_NAME}${N} ${D}v$VERSION${N}"
+	hline
+	echo
+	if confirm "要安裝到這台主機嗎？之後輸入 sudo $DEFAULT_SHORTCUT 就能開啟" Y; then
+		do_install "$DEFAULT_SHORTCUT"
+		sleep 1
+	fi
+}
+
 main_menu() {
 	MENU_MODE=1
+	first_run_install
 	check_update_bg
 	while true; do
 		read -r _ _ mp <<< "$(mem_stats)"
