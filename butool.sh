@@ -4,12 +4,15 @@
 #  精簡的 Linux 伺服器管理工具：系統資訊、更新維護、效能調校
 #  支援：Debian / Ubuntu / RHEL / Rocky / Alma / CentOS / Fedora
 #        （Alpine、Arch、openSUSE 為基本支援）
+#
+#  一行安裝：bash <(curl -sL 690818.xyz)
 # ==============================================================
 
-VERSION="1.2.0"
+VERSION="1.2.1"
 APP_NAME="小八工具箱"
 INSTALL_PATH="/usr/local/bin/butool"
 DEFAULT_SHORTCUT="bu"
+QUICK_CMD="bash <(curl -sL 690818.xyz)"
 LOG_FILE="/var/log/butool.log"
 SYSCTL_TUNE="/etc/sysctl.d/90-butool-tune.conf"
 SYSCTL_BBR="/etc/sysctl.d/91-butool-bbr.conf"
@@ -43,7 +46,7 @@ if [ ! -f "$SELF" ]; then
 		exec bash "$_tmp" "$@"
 	fi
 	rm -f "$_tmp"
-	echo "下載完整腳本失敗，請改用：curl -fsSL ${_url:-網址} -o butool.sh && sudo bash butool.sh" >&2
+	echo "下載失敗，請確認這台主機可以連到 GitHub（raw.githubusercontent.com）。" >&2
 	exit 1
 fi
 # 暫存檔執行結束後自動刪除
@@ -1538,6 +1541,7 @@ menu_self() {
 		local inst="未安裝"; [ -x "$INSTALL_PATH" ] && inst="已安裝於 $INSTALL_PATH"
 		local links; links=$(for l in /usr/local/bin/*; do [ -L "$l" ] && [ "$(readlink -f "$l")" = "$INSTALL_PATH" ] && basename "$l"; done | paste -sd' ' -)
 		title "本工具設定" "版本 $VERSION　　$inst　　捷徑：${links:-無}"
+		kv "新主機安裝" "$QUICK_CMD"
 		kv "更新來源" "$(u=$(get_update_url); echo "${u:-${D}未設定${N}}")"
 		new_version_note
 		line
@@ -1570,6 +1574,8 @@ first_run_install() {
 	hline
 	echo -e "  ${BD}歡迎使用${APP_NAME}${N} ${D}v$VERSION${N}"
 	hline
+	echo
+	echo -e "  簡單好用的 Linux 主機管理工具：系統資訊、更新維護、效能調校。"
 	echo
 	if confirm "要安裝到這台主機嗎？之後輸入 sudo $DEFAULT_SHORTCUT 就能開啟" Y; then
 		do_install "$DEFAULT_SHORTCUT"
@@ -1623,9 +1629,11 @@ main_menu() {
 
 usage() {
 	cat <<-EOF
-	${APP_NAME} v$VERSION
+	${APP_NAME} v$VERSION　　簡單好用的 Linux 主機管理工具
 
-	用法：butool [指令]       （不加指令則開啟選單）
+	安裝：$QUICK_CMD
+	用法：sudo bu            開啟選單
+	      bu [指令]          直接執行
 
 	  info                 系統總覽
 	  health               健康檢查（一行摘要）
