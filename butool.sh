@@ -20,7 +20,7 @@ CRON_TAG="# butool"
 
 # 更新來源：放新版 butool.sh 的網址（例如 GitHub raw 或自己的網站）
 # 可直接改這裡，或用「bu source 網址」寫入 /etc/butool/update_url（優先）
-UPDATE_URL=""
+UPDATE_URL="https://raw.githubusercontent.com/aibluelin-ai/butool/refs/heads/main/butool.sh"
 UPDATE_URL_FILE="/etc/butool/update_url"
 UPDATE_CACHE="/var/cache/butool/latest"
 WARN_PCT=80
